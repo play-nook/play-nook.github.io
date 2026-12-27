@@ -4,3 +4,5 @@
 
 - stars/：跳跳接星星
 - fruit-salad/：水果沙拉店
+
+用手机或平板的浏览器打开 https://play-nook.github.io/ ，摄像头点「允许」。没有摄像头也可以用手指玩。
