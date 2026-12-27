@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fff3dc">
+<title>Play Nook</title>
+<style>
+  @font-face { font-family: "KuaiLe"; src: url("lib/kuaile.woff2") format("woff2"); font-display: swap; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px 20px; background: #fff3dc; color: #3b2a3f; font-family: "KuaiLe", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; }
+  h1 { margin: 0 0 24px; font-weight: 400; font-size: clamp(38px, 9vw, 60px); line-height: 1.1; text-align: center; }
+  nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; width: 100%; max-width: 720px; }
+  a { display: flex; flex-direction: column; align-items: center; padding: 26px 18px 24px; border-radius: 30px; text-decoration: none; text-align: center; font-size: 31px; line-height: 1.25; }
+  a svg { width: 128px; height: 128px; margin-bottom: 12px; } a small { font-size: 19px; margin-top: 4px; }
+  a:active { transform: scale(.97); } a:focus-visible { outline: 5px solid #3b2a3f; outline-offset: 3px; }
+  .s { background: #2f2560; color: #ffe9a8; } .f { background: #ef5a4c; color: #fff; }
+  p { margin: 24px 0 0; font-size: 16px; line-height: 1.5; text-align: center; font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<h1>今天玩哪个？</h1>
+<nav>
+  <a class="s" href="stars/"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 12 61 37 88 40 68 58 74 85 50 71 26 85 32 58 12 40 39 37Z" fill="#ffdc78" stroke="#e0a020" stroke-width="6" stroke-linejoin="round"/><circle cx="41" cy="49" r="4" fill="#3b2a3f"/><circle cx="59" cy="49" r="4" fill="#3b2a3f"/><path d="M43 58q7 7 14 0" fill="none" stroke="#3b2a3f" stroke-width="3.5" stroke-linecap="round"/></svg>跳跳接星星<small>伸手抓，跳起来接</small></a>
+  <a class="f" href="fruit-salad/"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M10 38a40 40 0 0 0 80 0Z" fill="#3f9b56"/><path d="M16 38a34 34 0 0 0 68 0Z" fill="#fff6e0"/><path d="M20 38a30 30 0 0 0 60 0Z" fill="#ff7d76"/><g fill="#3b2a3f"><ellipse cx="36" cy="47" rx="2.4" ry="4"/><ellipse cx="50" cy="55" rx="2.4" ry="4"/><ellipse cx="64" cy="47" rx="2.4" ry="4"/></g></svg>水果沙拉店<small>挥挥手，切水果</small></a>
+</nav>
+<p>用手机或平板的浏览器打开，摄像头点「允许」。画面只在设备里识别，不会上传。</p>
+</body>
+</html>
