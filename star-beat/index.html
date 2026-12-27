@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' data: blob:; worker-src 'self' blob:">
+<meta name="theme-color" content="#1d1840">
+<meta name="robots" content="noindex">
+<title>踩拍接星星</title>
+<style>
+  :root {
+    --paper: #fff8ec; --ink: #3b2a3f; --gold: #ffd86b; --rose: #ff7aa2; --mint: #8ff0c4; --blue: #8cc4ff;
+    --panel: rgba(38, 26, 58, 0.82); --line: rgba(255, 224, 138, 0.35); --soft: #f6e6f3;
+    --font: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: #1d1840; color: var(--soft); font-family: var(--font); overflow: hidden;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  video { position: fixed; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+  .hud { position: fixed; left: 0; right: 0; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 0; }
+  .pill { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 4px 14px; font-size: 16px;
+    display: flex; gap: 6px; align-items: baseline; }
+  .pill b { color: var(--gold); font-size: 30px; font-variant-numeric: tabular-nums; }
+  .iconbtn { background: var(--panel); border: 1px solid var(--line); color: var(--soft); border-radius: 999px; width: 44px; height: 44px; font-size: 18px; cursor: pointer; }
+  .combo { position: fixed; right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 72px); z-index: 3;
+    color: var(--gold); font-weight: 800; font-size: 34px; text-shadow: 0 2px 12px rgba(0,0,0,0.6); }
+  .chip { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); transform: translateX(-50%); z-index: 3;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 10px 22px; font-size: clamp(18px, 4.6vw, 26px); font-weight: 700; white-space: nowrap; }
+  .count { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none;
+    font-size: 150px; font-weight: 800; color: var(--gold); text-shadow: 0 6px 30px rgba(0,0,0,0.5); }
+  .say { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 74px); z-index: 4; transform: translate(-50%, 0) scale(0.85); pointer-events: none;
+    background: rgba(255, 248, 236, 0.78); color: var(--ink); border-radius: 22px; padding: 8px 22px; max-width: 78vw;
+    font-size: clamp(24px, 6vw, 44px); font-weight: 800; text-align: center; line-height: 1.25; box-shadow: 0 10px 40px rgba(0,0,0,0.45);
+    opacity: 0; transition: opacity 0.2s, transform 0.25s; }
+  .say.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  .say small { display: inline; font-size: 0.5em; margin-right: 8px; color: #a0587e; margin-bottom: 2px; }
+  .warn { position: fixed; left: 50%; top: 50%; z-index: 4; transform: translate(-50%, -50%); pointer-events: none;
+    background: rgba(255, 122, 162, 0.95); color: #fff; border-radius: 26px; padding: 16px 30px; font-size: clamp(32px, 9vw, 64px); font-weight: 800; text-align: center; }
+  .screen { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px 16px; background: rgba(30, 20, 48, 0.6); overflow-y: auto; }
+  .panel { margin: auto; width: min(400px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 24px 20px; text-align: center; }
+  .panel h1 { margin: 0 0 6px; font-size: 30px; color: var(--paper); }
+  .panel p { margin: 6px 0; line-height: 1.6; font-size: 15px; }
+  .panel .tiny { font-size: 12px; opacity: 0.7; }
+  .legend { display: flex; justify-content: center; gap: 14px; margin: 10px 0 4px; font-size: 15px; flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 14px; font-weight: 800; color: var(--ink); font-style: normal; }
+  .btn { margin-top: 12px; border: 0; border-radius: 999px; padding: 13px 26px; font-size: 18px; font-weight: 700;
+    background: linear-gradient(135deg, var(--gold), var(--rose)); color: var(--ink); cursor: pointer; font-family: inherit; width: 100%; }
+  .btn.alt { background: linear-gradient(135deg, var(--blue), var(--mint)); }
+  .btn.ghost { background: transparent; color: var(--soft); border: 1px solid var(--line); font-size: 15px; padding: 10px 20px; }
+  .levels { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+  .levels button { flex: 1; border-radius: 14px; border: 1px solid var(--line); background: transparent; color: var(--soft); padding: 8px 0; font-size: 16px; font-family: inherit; cursor: pointer; }
+  .levels button.on { background: var(--mint); color: var(--ink); font-weight: 800; border-color: var(--mint); }
+  .levels button small { display: block; font-size: 11px; opacity: 0.75; }
+  .toggles { display: flex; gap: 10px; justify-content: center; margin: 10px 0 2px; flex-wrap: wrap; }
+  .toggles label { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 14px; font-size: 15px; cursor: pointer; }
+  .toggles input { width: 18px; height: 18px; accent-color: #8ff0c4; }
+  .sep { margin: 16px 0 4px; border-top: 1px solid var(--line); }
+  .big { font-size: 56px; font-weight: 800; color: var(--gold); margin: 6px 0; font-variant-numeric: tabular-nums; }
+  .record { color: var(--mint); font-weight: 700; }
+  .spinner { width: 42px; height: 42px; margin: 0 auto 12px; border-radius: 50%; border: 4px solid rgba(255,255,255,0.2); border-top-color: var(--gold); animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .home { flex: none; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 16px 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: inherit; font-size: 16px; line-height: 1; text-decoration: none; }
+  .home svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .panel .home { margin: 12px auto 0; }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<video id="cam" playsinline muted></video>
+
+<div class="hud" id="hud" hidden>
+  <div class="pill">分 <b id="score">0</b></div>
+  <div class="pill" id="timePill"><b id="time">60</b> 秒</div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <div class="pill">最高 <b id="bestHud">0</b></div>
+    <button class="iconbtn" id="muteBtn" aria-label="声音">♪</button>
+  </div>
+</div>
+<div class="combo" id="combo" hidden></div>
+<div class="chip" id="chip" hidden></div>
+<div class="count" id="count" hidden></div>
+<div class="warn" id="warn" hidden>退回原位</div>
+<div class="say" id="say"><span id="sayText"></span></div>
+
+<div class="screen" id="startScreen">
+  <a class="home" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg>回大厅</a>
+  <div class="panel">
+    <h1>踩拍接星星</h1>
+    <div class="legend">
+      <span><i class="dot" style="background:#ffd86b">跳</i>金星：跳起来用头顶到</span>
+      <span><i class="dot" style="background:#8cc4ff">手</i>蓝星：伸手碰到</span>
+      <span><i class="dot" style="background:#ff9ec0">心</i>粉心：手碰，加分多</span>
+      <span><i class="dot" style="background:#c9a7ff">蹲</i>紫星：蹲下用头碰（要开）</span>
+    </div>
+    <div class="toggles">
+      <label><input type="checkbox" id="noJumpBox"> 不跳</label>
+      <label><input type="checkbox" id="squatBox"> 加蹲下</label>
+    </div>
+    <p>开局先量一次你的身高和手能够到的高度，量完就记住你站的位置，别往前走，走近了星星不算。</p>
+    <button class="btn" id="normalBtn">普通模式 · 60 秒</button>
+    <div class="sep"></div>
+    <p><b>节奏模式</b>：跟着音乐，星星踩着拍子落下来，光圈缩到星星上那一刻碰最准。</p>
+    <div class="levels" id="levels">
+      <button data-l="1" class="on">一级<small>慢</small></button>
+      <button data-l="2">二级<small>中</small></button>
+      <button data-l="3">三级<small>快</small></button>
+    </div>
+    <button class="btn alt" id="rhythmBtn">节奏模式开始</button>
+    <p id="startMsg" class="record"></p>
+    <p class="tiny">离屏幕两三步远，头顶留点空间，穿双不滑的鞋。画面只在你的设备上识别，不会上传到任何地方。</p>
+  </div>
+</div>
+
+<div class="screen" id="loadScreen" hidden>
+  <div class="panel"><div class="spinner"></div><p id="loadText">正在叫醒摄像头…</p></div>
+</div>
+
+<div class="screen" id="endScreen" hidden>
+  <div class="panel">
+    <h1 id="endTitle">这局结束啦</h1>
+    <div class="big" id="endScore">0</div>
+    <p id="endStats"></p>
+    <p id="endBest"></p>
+    <p id="endLine"></p>
+    <button class="btn" id="againBtn">再来一局</button>
+    <button class="btn ghost" id="menuBtn">换模式</button>
+    <button class="btn ghost" id="recalBtn">重新量身高</button>
+    <a class="home" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg>回大厅</a>
+  </div>
+</div>
+
+<script src="../lib/old.js"></script>
+<script src="../lib/beat.js"></script>
+<script>if (location.hash.startsWith("#test-bot")) document.write('<script src="test.js"><\/script>');</script>
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("bg"), ctx = canvas.getContext("2d"), video = $("cam");
+  const I = Beat.I;
+  let W = 0, H = 0;
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    const DPR = Math.max(1, Math.min(2, window.devicePixelRatio || 1, Math.sqrt(2400000 / (W * H))));
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener("resize", resize); resize();
+  const FONT = getComputedStyle(document.body).fontFamily;
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  // ---------- mode + bests ----------
+  let mode = "normal", level = 1;
+  const opt = { noJump: false, squat: false };
+  try { Object.assign(opt, JSON.parse(localStorage.getItem("star-beat-opts") || "{}")); } catch {}
+  const saveOpt = () => { try { localStorage.setItem("star-beat-opts", JSON.stringify(opt)); } catch {} };
+  $("noJumpBox").checked = opt.noJump; $("squatBox").checked = opt.squat;
+  $("noJumpBox").addEventListener("change", (e) => { opt.noJump = e.target.checked; saveOpt(); best = loadBest(); });
+  $("squatBox").addEventListener("change", (e) => { opt.squat = e.target.checked; saveOpt(); best = loadBest(); });
+  const LEVELS = { 1: { bpm: 88, name: "一级" }, 2: { bpm: 100, name: "二级" }, 3: { bpm: 114, name: "三级" } };
+  const optTag = () => (opt.noJump ? "-nj" : "") + (opt.squat ? "-sq" : "");
+  const bestKey = () => (mode === "normal" ? "star-beat-best" : "star-beat-rhythm-" + level) + optTag();
+  function loadBest() { try { return parseInt(localStorage.getItem(bestKey()) || "0", 10) || 0; } catch { return 0; } }
+  function saveBest(v) { try { localStorage.setItem(bestKey(), String(v)); } catch {} }
+  let best = loadBest();
+  document.querySelectorAll("#levels button").forEach((b) => b.addEventListener("click", () => {
+    level = +b.dataset.l; document.querySelectorAll("#levels button").forEach((x) => x.classList.toggle("on", x === b));
+  }));
+
+  // ---------- sound ----------
+  const syncMute = () => ($("muteBtn").textContent = Beat.muted ? "×" : "♪");
+  syncMute();
+  $("muteBtn").addEventListener("click", () => { Beat.mute(); syncMute(); });
+  const REACH_NOTES = [72, 74, 76, 79, 81, 84, 86, 88, 91];
+  const S = {
+    reach(c) { if (!Beat.ac) return; I.marimba(Beat.t, REACH_NOTES[Math.min(c, 8)], 0.34, Beat.sfx); },
+    jump() { if (!Beat.ac) return; [72, 76, 79, 84, 88].forEach((m, i) => I.bell(Beat.t + i * 0.045, m, 0.13, 0.9, Beat.sfx)); },
+    heart() { if (!Beat.ac) return; [79, 83, 86, 91].forEach((m, i) => I.bell(Beat.t + i * 0.07, m, 0.14, 1, Beat.sfx)); },
+    hop() { if (!Beat.ac) return; I.whoosh(Beat.t, 0.22, 0.09, 400, 2600); },
+    miss() { if (!Beat.ac) return; I.pluck(Beat.t, 50, 0.08, 0.25, Beat.sfx, 0); },
+    tick(hi) { if (!Beat.ac) return; I.rim(Beat.t, hi ? 0.4 : 0.25, Beat.sfx); },
+    good() { if (!Beat.ac) return; I.bell(Beat.t, 84, 0.12, 0.6, Beat.sfx); I.bell(Beat.t + 0.06, 91, 0.1, 0.6, Beat.sfx); },
+    end() { if (!Beat.ac) return; [72, 76, 79, 84].forEach((m, i) => I.bell(Beat.t + i * 0.13, m, 0.13, 1.2, Beat.sfx)); },
+  };
+
+  // ---------- camera + pose ----------
+  let landmarker = null, lastVideoTime = -1;
+  let body = null;      // live { cx, sy, sw, swS, head }
+  let base = null;      // standing reference for jump detection
+  let air = false, airSince = 0, lastLand = 0, rise = 0;
+  let hands = [], joints = null, lastBodySeen = 0;
+  let onJump = null;
+
+  function mapPoint(lm) {
+    const vw = window.__feed ? W : video.videoWidth || 1, vh = window.__feed ? H : video.videoHeight || 1;
+    const s = Math.max(W / vw, H / vh), dw = vw * s, dh = vh * s;
+    return { x: (W - dw) / 2 + (1 - lm.x) * dw, y: (H - dh) / 2 + lm.y * dh };
+  }
+
+  async function startCamera() {
+    if (landmarker || window.__feed) return true;
+    $("startScreen").hidden = true; $("loadScreen").hidden = false;
+    $("loadText").textContent = "正在叫醒摄像头…";
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      video.srcObject = stream; await video.play();
+    } catch (e) {
+      $("loadScreen").hidden = true; $("startScreen").hidden = false;
+      $("startMsg").textContent = "没能打开摄像头。在浏览器里允许摄像头之后再点一次吧。";
+      return false;
+    }
+    $("loadText").textContent = "正在加载身体识别…";
+    try {
+      const mp = new URL("../mp/", location.href).href;
+      const vision = await import(mp + "vision_bundle.mjs");
+      const files = await vision.FilesetResolver.forVisionTasks(mp.replace(/\/$/, ""));
+      const modelBuf = new Uint8Array(await (await fetch(mp + "pose_model.wasm")).arrayBuffer());
+      const opts = (delegate) => ({ baseOptions: { modelAssetBuffer: modelBuf, delegate }, runningMode: "VIDEO", numPoses: 1,
+        minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+      try { landmarker = await vision.PoseLandmarker.createFromOptions(files, opts("GPU")); }
+      catch { landmarker = await vision.PoseLandmarker.createFromOptions(files, opts("CPU")); }
+    } catch (e) {
+      console.error(e);
+      const s = video.srcObject; if (s) s.getTracks().forEach((t) => t.stop());
+      $("loadScreen").hidden = true; $("startScreen").hidden = false;
+      $("startMsg").textContent = "身体识别没加载成功，刷新一下再试试。";
+      return false;
+    }
+    $("loadScreen").hidden = true;
+    return true;
+  }
+
+  const vis = (p) => (p.visibility == null ? 1 : p.visibility);
+  function track(now) {
+    let res;
+    if (window.__feed) { res = window.__feed(now, { stars, cal, phase, W, H, beat: Beat.now() }); if (!res) return; }
+    else {
+      if (!landmarker || video.readyState < 2 || video.currentTime === lastVideoTime) return;
+      lastVideoTime = video.currentTime;
+      try { res = landmarker.detectForVideo(video, now); } catch { return; }
+    }
+    const lm = res.landmarks && res.landmarks[0];
+    if (!lm || vis(lm[11]) < 0.5 || vis(lm[12]) < 0.5) { joints = null; return; }
+    const P = (i) => mapPoint(lm[i]);
+    const ls = P(11), rs = P(12);
+    const sw = Math.max(40, Math.hypot(ls.x - rs.x, ls.y - rs.y));
+    const cx = (ls.x + rs.x) / 2, sy = (ls.y + rs.y) / 2;
+    const noseOk = vis(lm[0]) > 0.5 && lm[0].y > 0.01;
+    const nose = noseOk ? P(0) : { x: cx, y: sy - sw * 0.75 };
+    const swS = body ? body.swS + (sw - body.swS) * 0.12 : sw;
+    body = { cx, sy, sw, swS, head: { x: nose.x, y: nose.y - sw * 0.25 } };
+    lastBodySeen = now;
+
+    // jump: shoulders rise above a slowly-followed standing height
+    if (!base) base = { sy, sw };
+    rise = (base.sy - sy) / base.sw;
+    const wasAir = air;
+    if (!air) {
+      if (rise > 0.28 && now - lastLand > 250) { air = true; airSince = now; }
+      else if (now - lastLand > 300) {
+        const k = Math.abs(rise) < 0.15 ? 0.04 : rise < -0.3 ? 0 : 0.03; // deep down = squatting, keep standing height
+        base.sy += (sy - base.sy) * k; base.sw += (sw - base.sw) * 0.08;
+      }
+    } else if (rise < 0.12) { air = false; lastLand = now; }
+    else if (now - airSince > 900) { air = false; lastLand = now; base.sy = sy; base.sw = sw; } // stepped back, not a jump
+    if (air && !wasAir && onJump) onJump();
+
+    joints = { ls, rs, le: P(13), re: P(14), lw: P(15), rw: P(16),
+      show: [vis(lm[13]) > 0.4, vis(lm[14]) > 0.4, vis(lm[15]) > 0.4, vis(lm[16]) > 0.4] };
+    [[15, 17, 19], [16, 18, 20]].forEach((ids, k) => {
+      if (vis(lm[ids[0]]) < 0.35) { hands[k] = null; return; }
+      let x = 0, y = 0; for (const i of ids) { const p = P(i); x += p.x; y += p.y; }
+      const p = { x: x / 3, y: y / 3 }, h = hands[k];
+      if (h) { h.x += (p.x - h.x) * 0.7; h.y += (p.y - h.y) * 0.7; } else hands[k] = { x: p.x, y: p.y };
+    });
+  }
+  const bodyVisible = (now) => body && now - lastBodySeen < 900;
+
+  // ---------- calibration: measured once, then fixed ----------
+  let cal = null;          // { cx, sy, sw, head, reach }
+  let calT = 0, roomT = 0, calSamples = [], reachSamples = [];
+
+  // ---------- words ----------
+  const MILESTONES = { 20: "热身好啦，继续", 50: "蹦得真高！", 90: "星星快被接光了", 140: "你是不是偷偷练过弹跳？" };
+  const HEART_LINES = ["接到小心心！", "这颗加分多", "手真快！", "抓得准！"];
+  const JUMP_LINES = ["好高！", "起飞！", "像小兔子！", "腿好有劲", "漂亮！"];
+  const JUMP_COUNT = { 10: "跳了十下，热起来了", 25: "二十五下！喘口气别憋着", 40: "四十下，你的腿是弹簧" };
+  const END_LINES = ["跳完啦，喝口水，慢慢走两步再坐下", "出汗了吧？今晚睡得香", "今晚的星星都是你跳着摘的", "跳得真好看"];
+
+  let sayTimer = null;
+  function say(text, ms = 1500) {
+    $("sayText").textContent = text; $("say").classList.add("show");
+    clearTimeout(sayTimer); sayTimer = setTimeout(() => $("say").classList.remove("show"), ms);
+  }
+  let words = [];
+  function word(x, y, text, c, size = 40) { words.push({ x, y, text, c, size, t: 0 }); }
+
+  // ---------- game state ----------
+  let playing = false, phase = "idle", paused = false;
+  // phases: calStand | calReach | count | play | end   (rhythm uses Beat clock in play)
+  let squatCaught = 0;
+  let score = 0, timeLeft = 60, combo = 0, maxCombo = 0, caught = 0, jumpCaught = 0, jumps = 0, perfect = 0, good = 0, missed = 0;
+  let stars = [], sparks = [], spawnTimer = 0, countT = 0, lastBeep = 0, tooClose = false;
+  let chart = [], chartIdx = 0, bt = 0.6, endT = 0, nextBar = 0, barIdx = 0, totalBars = 0, beatPaused = false, lostSince = 0;
+  const INTRO_BARS = 2;
+
+  onJump = () => { if (phase !== "play") return; jumps++; S.hop(); if (JUMP_COUNT[jumps] && mode === "normal") say(JUMP_COUNT[jumps], 1800); };
+
+  function resetRound() {
+    squatCaught = 0; score = 0; timeLeft = 60; combo = 0; maxCombo = 0; caught = 0; jumpCaught = 0; jumps = 0; perfect = 0; good = 0; missed = 0;
+    stars = []; sparks = []; words = []; spawnTimer = 0.5; tooClose = false;
+    $("score").textContent = "0"; $("combo").hidden = true; $("warn").hidden = true;
+    best = loadBest(); $("bestHud").textContent = best;
+    $("timePill").hidden = mode !== "normal"; $("time").textContent = 60;
+  }
+
+  async function begin(m) {
+    mode = m; Beat.init();
+    if (!(await startCamera())) return;
+    $("startScreen").hidden = true; $("endScreen").hidden = true;
+    resetRound();
+    $("hud").hidden = false; $("chip").hidden = false;
+    playing = true; countT = 0;
+    if (cal) startCountOrSong(); else { phase = "calStand"; calT = 0; roomT = 0; calSamples = []; }
+  }
+
+  function startCountOrSong() {
+    base = { sy: cal.sy, sw: cal.sw };
+    if (mode === "normal") { phase = "count"; countT = 3.4; lastBeep = 4; }
+    else startSong();
+  }
+
+  // ---------- geometry from calibration ----------
+  const R = () => clamp(cal.sw * 0.33, 26, 56);
+  function jumpPos(h) { // h 0..1: how big a jump
+    const x = clamp(cal.cx + rnd(-0.6, 0.6) * cal.sw, 60, W - 60);
+    const y = clamp(cal.head - cal.sw * (0.75 + 0.3 * h), 118, H);
+    return { x, y };
+  }
+  function reachPos(side, band) { // band: "top" | "mid" | "any"
+    const top = Math.max(118, cal.reach + cal.sw * 0.12), low = cal.sy - cal.sw * 0.1;
+    if (band === "any") band = Math.random() < 0.6 ? "top" : "mid";
+    let y = band === "top" ? rnd(top, top + (low - top) * 0.35) : rnd(top + (low - top) * 0.4, low);
+    const near = y < cal.head; // high up: can be close in; at shoulder height: out to the side
+    const dx = cal.sw * (near ? rnd(0.5, 1.9) : rnd(1.2, 2.1));
+    const x = clamp(cal.cx + side * dx, 60, W - 60);
+    return { x, y: clamp(y, 118, H - 90) };
+  }
+  function squatPos() {
+    const x = clamp(cal.cx + rnd(-0.6, 0.6) * cal.sw, 60, W - 60);
+    const y = clamp(cal.head + cal.sw * rnd(1.0, 1.3), 140, H - 120);
+    return { x, y };
+  }
+  function makeStar(kind, p, extra = {}) {
+    const r = R() * (kind === "heart" ? 1.05 : kind === "jump" || kind === "squat" ? 1.1 : 1);
+    return Object.assign({ x: p.x, y: p.y, r, kind, t: 0, done: false, spin: Math.random() * 6 }, extra);
+  }
+
+  // ---------- normal mode ----------
+  function spawnNormal() {
+    const elapsed = 60 - timeLeft;
+    const roll = Math.random(), live = stars.filter((s) => !s.done);
+    let kind = roll < 0.36 ? "jump" : elapsed > 6 && roll < 0.5 ? "heart" : "reach";
+    if (opt.noJump && kind === "jump") kind = "reach";
+    if (opt.squat && elapsed > 4 && Math.random() < 0.2) kind = "squat";
+    if ((kind === "jump" || kind === "squat") && live.some((s) => s.kind === "jump" || s.kind === "squat")) kind = "reach";
+    const moving = kind !== "squat" && elapsed > 5 && Math.random() < (kind === "heart" ? 0.2 : 0.45);
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const p = kind === "jump" ? jumpPos(Math.min(1, elapsed / 50) * Math.random()) : kind === "squat" ? squatPos() : reachPos(side, "any");
+    if (live.some((s) => Math.hypot(s.x - p.x, s.y - p.y) < R() * 2.6)) return;
+    const life = kind === "jump" || kind === "squat" ? rnd(4, 5) : Math.max(2.8, 4 - elapsed * 0.02);
+    const extra = { life };
+    if (moving) {
+      if (kind === "jump") extra.vx = side * cal.sw * rnd(0.35, 0.6), extra.x0 = cal.cx, extra.amp = cal.sw * 0.9;
+      else extra.vx = -side * cal.sw * rnd(0.7, 1.2);
+      extra.wob = Math.random() * 6; extra.life += 1;
+    }
+    stars.push(makeStar(kind, p, extra));
+  }
+
+  // ---------- rhythm mode ----------
+  const CH = [[48, [60, 64, 67]], [43, [59, 62, 67]], [45, [57, 60, 64]], [41, [57, 60, 65]]];
+  const PAT = {
+    1: (b) => (b % 4 === 3 ? [[0, "jump"], [2, "reach"]] : b % 2 ? [[0, "reach"], [2, "reach"]] : [[0, "reach"], [2, "jump"]]),
+    2: (b) => (b % 2 ? [[0, "reach"], [1, "reach"], [2, "jump"]] : [[0, "pair"], [2, "reach"], [3, "reach"]]),
+    3: (b) => (b % 2 ? [[0, "reach"], [1, "reach"], [2, "jump"], [3, "reach"], [3.5, "reach"]] : [[0, "jump"], [1, "reach"], [1.5, "reach"], [2, "pair"], [3, "reach"]]),
+  };
+  function buildChart() {
+    bt = 60 / LEVELS[level].bpm;
+    const playBars = Math.max(12, Math.round(58 / (4 * bt)));
+    totalBars = INTRO_BARS + playBars + 1;
+    chart = []; let side = 1;
+    for (let b = 0; b < playBars; b++) {
+      let pat = PAT[level](b);
+      if (b >= playBars - 1) pat = [[0, "jump"]];
+      if (opt.squat && b < playBars - 1 && b % (level === 1 ? 4 : 2) === 1) pat = [[0, "squat"], [2.5, "reach"]];
+      if (opt.noJump) pat = pat.map(([o, k]) => [o, k === "jump" ? "pair" : k]);
+      for (const [off, kind] of pat) {
+        const t = (INTRO_BARS * 4 + b * 4 + off) * bt;
+        const band = level === 1 ? (b % 2 ? "top" : "mid") : Math.random() < 0.5 ? "top" : "mid";
+        if (kind === "pair") {
+          chart.push({ t, kind: "reach", p: reachPos(-1, "top"), pitch: 84 });
+          chart.push({ t, kind: "reach", p: reachPos(1, "top"), pitch: 88 });
+        } else if (kind === "squat") {
+          chart.push({ t, kind: "squat", p: squatPos(), pitch: 67 });
+        } else if (kind === "jump") {
+          chart.push({ t, kind: "jump", p: jumpPos(level === 1 ? 0.1 : level === 2 ? 0.3 : 0.5), pitch: 91 });
+        } else {
+          side = -side;
+          const n = { t, kind: Math.random() < 0.08 ? "heart" : "reach", p: reachPos(side, band), pitch: pick(CH[(INTRO_BARS + b) % 4][1]) + 12 };
+          if (level >= 2 && Math.random() < 0.25) n.vx = -side * cal.sw * 0.6;
+          chart.push(n);
+        }
+      }
+    }
+    endT = (totalBars * 4) * bt;
+  }
+  // schedule straight onto the audio clock (2.5 s ahead), so a busy camera frame can't make the music skip
+  function at(t, fn) {
+    const x = Beat.ctxTime(t), nowA = Beat.t;
+    if (x < nowA - 0.05) return;
+    try { fn(Math.max(x, nowA)); } catch (e) { console.error(e); }
+  }
+  const PENTA = [72, 74, 76, 79, 81, 84];
+  function music() {
+    while (Beat.running && Beat.ac && barIdx < totalBars && nextBar < Beat.now() + 2.5) {
+      const t = nextBar, i = barIdx, c = CH[i % 4];
+      if (mode === "normal") { // soft background loop for the 60 s round
+        at(t, (x) => I.pad(x, c[1], bt * 4, 0.035, null, 1200));
+        for (let b = 0; b < 4; b++) {
+          const tb = t + b * bt;
+          if (b % 2 === 0) { at(tb, (x) => { I.kick(x, 0.45); I.bass(x, c[0], bt * 0.9, 0.17); }); }
+          else at(tb, (x) => I.rim(x, 0.12));
+          at(tb + bt / 2, (x) => I.hat(x, 0.05));
+          if (Math.random() < 0.5) { const m = pick(PENTA); at(tb + (Math.random() < 0.5 ? 0 : bt / 2), (x) => I.bell(x, m, 0.035, 1.2)); }
+        }
+      } else if (i < INTRO_BARS) {
+        for (let b = 0; b < 4; b++) at(t + b * bt, (x) => I.rim(x, b === 0 ? 0.4 : 0.25));
+        if (i === INTRO_BARS - 1) at(t, (x) => I.pad(x, CH[0][1], bt * 4, 0.025, null, 900));
+      } else if (i === totalBars - 1) {
+        at(t, (x) => { I.crash(x, 0.2); I.pad(x, CH[0][1], bt * 4, 0.05); I.bass(x, 36, bt * 3, 0.25); [72, 76, 79, 84].forEach((m, k) => I.bell(x + k * 0.1, m, 0.08, 1.5)); });
+      } else {
+        at(t, (x) => { I.pad(x, c[1], bt * 4, 0.04, null, 1300); if (i === INTRO_BARS) I.crash(x, 0.14); });
+        for (let b = 0; b < 4; b++) {
+          const tb = t + b * bt;
+          at(tb, (x) => { if (b % 2 === 0) I.kick(x, 0.75); else { if (level >= 2) I.kick(x, 0.45); I.clap(x, 0.26); } });
+          at(tb, (x) => I.hat(x, 0.09)); at(tb + bt / 2, (x) => I.hat(x, level >= 3 ? 0.1 : 0.06));
+          if (b % 2 === 0) at(tb, (x) => I.bass(x, c[0], bt * 0.9, 0.22));
+          if (level >= 2 && b === 3) at(tb + bt / 2, (x) => I.bass(x, c[0] + 7, bt * 0.4, 0.16));
+        }
+        // a little bell on every star's beat so ears know when
+        for (const n of chart) if (n.t >= t - 0.001 && n.t < t + 4 * bt - 0.001) at(n.t, (x) => I.bell(x, n.pitch, n.kind === "jump" ? 0.06 : 0.045, 0.6));
+      }
+      nextBar += 4 * bt; barIdx++;
+    }
+  }
+  function startSong() {
+    buildChart(); chartIdx = 0; nextBar = 0; barIdx = 0; beatPaused = false;
+    phase = "play"; Beat.start(0.2);
+  }
+  function startLoop() { bt = 60 / 96; totalBars = Infinity; chart = []; nextBar = 0; barIdx = 0; Beat.init(); Beat.start(0.15); }
+  const LEAD = () => Math.max(1.1, 2 * bt);
+
+  // ---------- scoring ----------
+  function addScore(n) {
+    const before = score; score += n; $("score").textContent = score;
+    if (mode === "normal") for (const m of Object.keys(MILESTONES).map(Number)) if (before < m && score >= m) { say(MILESTONES[m], 1800); return true; }
+    return false;
+  }
+  function bumpCombo() {
+    combo++; maxCombo = Math.max(maxCombo, combo);
+    const c = $("combo");
+    if (combo >= 3) { c.hidden = false; c.textContent = "连击 ×" + combo; } else c.hidden = true;
+    if (combo === 5 || combo === 10 || combo % 10 === 0 && combo >= 20) comboFanfare(combo);
+    return combo >= 10 ? 2 : combo >= 5 ? 1 : 0;
+  }
+  function comboFanfare(n) {
+    word(W / 2, H * 0.22, "连击 " + n + "！", n >= 20 ? "#ff9ec0" : n >= 10 ? "#ffd86b" : "#8ff0c4", 56);
+    for (let i = 0; i < (n >= 20 ? 3 : n >= 10 ? 2 : 1); i++) burst(rnd(W * 0.2, W * 0.8), rnd(H * 0.15, H * 0.3), 26, ["#ffd86b", "#8ff0c4", "#ff9ec0", "#8cc4ff"][i % 4], n >= 20);
+    if (!Beat.ac) return;
+    const t = Beat.t + 0.05, bus = Beat.sfx;
+    if (n === 5) [76, 79, 84].forEach((m, i) => I.bell(t + i * 0.08, m, 0.12, 0.8, bus));
+    else if (n === 10) { [72, 76, 79, 84, 88].forEach((m, i) => I.bell(t + i * 0.07, m, 0.13, 1, bus)); I.crash(t + 0.35, 0.16, bus); }
+    else { [72, 76, 79, 84, 88, 91, 96].forEach((m, i) => { I.bell(t + i * 0.06, m, 0.13, 1.1, bus); I.marimba(t + i * 0.06, m - 12, 0.2, bus); });
+      I.sleigh(t + 0.45, 0.04, bus); I.crash(t + 0.45, 0.2, bus); [84, 88, 91].forEach((m) => I.bell(t + 0.45, m, 0.1, 1.6, bus)); }
+  }
+  function breakCombo() { if (combo >= 5) word(W / 2, H * 0.3, "断了", "#ff9ec0"); combo = 0; $("combo").hidden = true; }
+
+  const BASEPTS = { reach: 1, jump: 3, heart: 3, squat: 3 };
+  const COLORS = { reach: ["#8cc4ff", "#e6f2ff"], jump: ["#ffd86b", "#fff6cf"], heart: ["#ff9ec0", "#ffe1ec"], squat: ["#c9a7ff", "#f1e8ff"] };
+
+  function catchStar(s, beatNow) {
+    s.done = true; s.caughtAt = s.t; caught++;
+    let mult = 1, label = null;
+    if (mode === "rhythm") {
+      const d = Math.abs(beatNow - s.hitT);
+      if (d < 0.16) { perfect++; mult = 2; label = ["完美！", "#8ff0c4"]; } else { good++; label = ["好！", "#fff6cf"]; }
+    }
+    const pts = BASEPTS[s.kind] * mult + bumpCombo();
+    const spoke = addScore(pts);
+    const [c1] = COLORS[s.kind];
+    if (s.kind === "jump") {
+      jumpCaught++; S.jump(); burst(s.x, s.y, 30, c1);
+      if (mode === "normal" && !spoke && jumpCaught % 3 === 1) say(pick(JUMP_LINES), 1100);
+    } else if (s.kind === "squat") {
+      squatCaught++; S.jump(); burst(s.x, s.y, 26, c1);
+    } else if (s.kind === "heart") {
+      S.heart(); burst(s.x, s.y, 30, c1, true); if (!spoke) say(pick(HEART_LINES), 1500);
+    } else { S.reach(combo); burst(s.x, s.y, 16, c1); }
+    word(s.x, s.y - s.r * 1.4, label ? label[0] : "+" + pts, label ? label[1] : c1);
+  }
+
+  function canCatch(s) {
+    if (tooClose || !body) return false;
+    if (s.kind === "squat") { // head down to it; forgiving: head low and roughly over it
+      const head = body.head;
+      if (Math.hypot(head.x - s.x, head.y - s.y) < s.r * 0.7 + cal.sw * 0.18) return true;
+      return head.y > cal.head + cal.sw * 0.75 && Math.abs(s.x - head.x) < cal.sw * 0.9;
+    }
+    if (s.kind === "jump") {
+      const head = body.head;
+      if (Math.hypot(head.x - s.x, head.y - s.y) < s.r * 0.7 + cal.sw * 0.18) return true;
+      // forgiving: mid-air with the star roughly above the head
+      return air && Math.abs(s.x - head.x) < cal.sw * 0.9 && s.y > head.y - cal.sw * 0.6;
+    }
+    return hands.some((h) => h && Math.hypot(h.x - s.x, h.y - s.y) < s.r * 1.2 + 20);
+  }
+
+  function endGame() {
+    playing = false; phase = "end"; Beat.stop();
+    $("chip").hidden = true; $("combo").hidden = true; $("warn").hidden = true; $("count").hidden = true; stars = [];
+    S.end();
+    const isRecord = score > best;
+    if (isRecord) { best = score; saveBest(best); $("bestHud").textContent = best; }
+    $("endTitle").textContent = mode === "normal" ? "这局结束啦" : "节奏" + LEVELS[level].name + " 完成";
+    $("endScore").textContent = score;
+    $("endStats").textContent = mode === "normal"
+      ? `接了 ${caught} 颗` + (opt.noJump ? "" : `，金星 ${jumpCaught} 颗，跳了 ${jumps} 下`) + (opt.squat ? `，蹲下接 ${squatCaught} 颗` : "") + `，最高连击 ${maxCombo}`
+      : `完美 ${perfect}，好 ${good}，漏了 ${missed}` + (opt.noJump ? "" : `，金星 ${jumpCaught} 颗`) + (opt.squat ? `，紫星 ${squatCaught} 颗` : "") + `，最高连击 ${maxCombo}`;
+    $("endBest").innerHTML = isRecord && score > 0 ? '<span class="record">新纪录！</span>' : "最高分：" + best;
+    $("endLine").textContent = pick(END_LINES);
+    $("endScreen").hidden = false;
+  }
+
+  // ---------- update ----------
+  function update(dt, now) {
+    if (!playing || paused) return;
+    const seen = bodyVisible(now), chip = $("chip");
+
+    if (phase === "calStand") {
+      if (!seen) { calT = 0; calSamples = []; chip.textContent = "站远一点，把头和肩膀露出来"; return; }
+      const roomy = body.head.y - body.sw * 1.15 > 125;
+      if (!roomy && roomT < 8) { roomT += dt; calT = 0; calSamples = []; chip.textContent = "再往后退一步，头顶要留空间"; return; }
+      calT += dt; calSamples.push({ cx: body.cx, sy: body.sy, sw: body.sw, head: body.head.y });
+      chip.textContent = "站直别动，记住你脚下的位置";
+      if (calT > 1.5) {
+        const avg = (k) => calSamples.slice(-25).reduce((a, s) => a + s[k], 0) / Math.min(25, calSamples.length);
+        cal = { cx: avg("cx"), sy: avg("sy"), sw: avg("sw"), head: avg("head"), reach: 0 };
+        phase = "calReach"; calT = 0; reachSamples = []; S.tick(true);
+      }
+      return;
+    }
+    if (phase === "calReach") {
+      calT += dt;
+      chip.textContent = "双手举高，伸直，停一下";
+      const up = hands.filter((h) => h && h.y < cal.sy - cal.sw * 1.1).map((h) => h.y);
+      if (seen && up.length) reachSamples.push(Math.min(...up));
+      if (reachSamples.length > 20 || calT > 7) {
+        const s = reachSamples.slice().sort((a, b) => a - b);
+        cal.reach = s.length > 5 ? s[Math.floor(s.length * 0.3)] : cal.sy - cal.sw * 2.2;
+        cal.reach = Math.max(118, Math.min(cal.reach, cal.head - cal.sw * 0.3));
+        S.good(); say("量好啦，就站这儿别往前走", 1600);
+        startCountOrSong();
+      }
+      return;
+    }
+    if (phase === "count") {
+      countT -= dt;
+      const n = Math.ceil(countT - 0.4), el = $("count");
+      if (n >= 1) { el.hidden = false; el.textContent = n; if (n < lastBeep) { S.tick(false); lastBeep = n; } }
+      else { el.hidden = false; el.textContent = "跳！"; if (lastBeep > 0) { S.tick(true); lastBeep = 0; } }
+      if (countT <= 0) { el.hidden = true; phase = "play"; startLoop(); }
+      return;
+    }
+    if (phase !== "play") return;
+
+    // walking closer than the measured spot doesn't count
+    if (seen) {
+      const k = body.swS / cal.sw;
+      if (!tooClose && k > 1.25) tooClose = true; else if (tooClose && k < 1.15) tooClose = false;
+    }
+    $("warn").hidden = !tooClose;
+
+    if (mode === "normal") {
+      if (!seen) { chip.textContent = "看不到你了，回到原位"; return; }
+      chip.textContent = tooClose ? "往后退" : air ? "在空中！" : opt.noJump ? (opt.squat ? "蓝星伸手，紫星蹲" : "伸手勾星星") : opt.squat ? "金星跳，紫星蹲，蓝星伸手" : "金星跳，蓝星伸手";
+      music();
+      if (tooClose) return; // timer waits
+      timeLeft -= dt; $("time").textContent = Math.max(0, Math.ceil(timeLeft));
+      if (timeLeft <= 0) { endGame(); return; }
+      const elapsed = 60 - timeLeft;
+      spawnTimer -= dt;
+      const maxStars = elapsed < 12 ? 2 : elapsed < 32 ? 3 : 4;
+      if (spawnTimer <= 0) { if (stars.filter((s) => !s.done).length < maxStars) spawnNormal(); spawnTimer = Math.max(0.7, 1.3 - elapsed * 0.01); }
+      for (const s of stars) if (!s.done) {
+        s.t += dt; moveStar(s, dt);
+        if (canCatch(s)) catchStar(s);
+        else if (s.t >= s.life) { s.done = true; s.missed = true; s.caughtAt = s.t; if (s.kind !== "heart") breakCombo(); }
+      }
+      for (const s of stars) if (s.done) s.fade = (s.fade || 0) + dt;
+      stars = stars.filter((s) => !s.done || s.fade < 0.35);
+      return;
+    }
+
+    // rhythm
+    if (!seen) {
+      chip.textContent = "看不到你了，音乐停下来等你";
+      if (!beatPaused && now - lastBodySeen > 1000) { beatPaused = true; Beat.pause(); }
+      return;
+    }
+    if (beatPaused) { beatPaused = false; Beat.resume(); }
+    const bn = Beat.now();
+    music();
+    const introLeft = INTRO_BARS * 4 * bt - bn;
+    const el = $("count");
+    if (introLeft > 0) {
+      const beatsLeft = Math.ceil(introLeft / bt);
+      el.hidden = beatsLeft > 4; el.textContent = beatsLeft;
+      chip.textContent = "听拍子，光圈缩到星星上就碰";
+    } else { el.hidden = true; chip.textContent = tooClose ? "往后退" : "踩着拍子接"; }
+    while (chartIdx < chart.length && chart[chartIdx].t - LEAD() <= bn) {
+      const n = chart[chartIdx++];
+      stars.push(makeStar(n.kind, n.p, { hitT: n.t, vx: n.vx || 0, life: 99 }));
+    }
+    const early = Math.min(0.55, bt * 0.9), late = 0.38;
+    for (const s of stars) if (!s.done) {
+      s.t += dt; moveStar(s, dt);
+      if (bn >= s.hitT - early && canCatch(s)) catchStar(s, bn);
+      else if (bn > s.hitT + late) { s.done = true; s.missed = true; missed++; S.miss(); if (s.kind !== "heart") breakCombo(); }
+    }
+    for (const s of stars) if (s.done) s.fade = (s.fade || 0) + dt;
+    stars = stars.filter((s) => !s.done || s.fade < 0.35);
+    if (bn > endT + 0.5) endGame();
+  }
+
+  function moveStar(s, dt) {
+    if (!s.vx) return;
+    if (s.amp) { // jump comet drifts back and forth over the head
+      s.x += s.vx * dt; if (Math.abs(s.x - s.x0) > s.amp) { s.vx *= -1; s.x = s.x0 + Math.sign(s.x - s.x0) * s.amp; }
+    } else {
+      s.x += s.vx * dt; s.y += Math.sin(s.t * 3 + (s.wob || 0)) * 16 * dt;
+      if (s.x < 60 || s.x > W - 60) { s.vx *= -1; s.x = clamp(s.x, 60, W - 60); }
+    }
+  }
+
+  // ---------- visuals ----------
+  function burst(x, y, n, color, hearts) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, v = 90 + Math.random() * 240;
+      sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50, life: 0.7 + Math.random() * 0.5, t: 0,
+        c: color || "#fff", heart: hearts && Math.random() < 0.5 });
+    }
+  }
+  const sky = Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random() * 0.7, s: Math.random() * 1.5 + 0.4, p: Math.random() * 6 }));
+  function drawHeart(x, y, s) {
+    ctx.beginPath(); ctx.moveTo(x, y - s * 0.2);
+    ctx.bezierCurveTo(x, y - s * 0.5, x - s * 0.5, y - s * 0.5, x - s * 0.5, y - s * 0.2);
+    ctx.bezierCurveTo(x - s * 0.5, y + s * 0.1, x, y + s * 0.3, x, y + s * 0.5);
+    ctx.bezierCurveTo(x, y + s * 0.3, x + s * 0.5, y + s * 0.1, x + s * 0.5, y - s * 0.2);
+    ctx.bezierCurveTo(x + s * 0.5, y - s * 0.5, x, y - s * 0.5, x, y - s * 0.2); ctx.fill();
+  }
+  function starPath(x, y, r, rot) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = rot + (i * Math.PI) / 5 - Math.PI / 2, rr = i % 2 ? r * 0.5 : r;
+      i ? ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    ctx.closePath();
+  }
+  function label(text, x, y, size, fill) {
+    ctx.font = `800 ${Math.round(size)}px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = Math.max(3, size * 0.14); ctx.strokeStyle = "rgba(30,18,50,0.75)"; ctx.strokeText(text, x, y);
+    ctx.fillStyle = fill; ctx.fillText(text, x, y);
+  }
+
+  function draw(t, dt) {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#1d1840"); g.addColorStop(0.55, "#4b3a7d"); g.addColorStop(1, "#c4789e");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    if (video.readyState >= 2 && video.srcObject) {
+      const vw = video.videoWidth, vh = video.videoHeight;
+      const s = Math.max(W / vw, H / vh), dw = vw * s, dh = vh * s;
+      ctx.save(); ctx.globalAlpha = 0.36; ctx.translate(W, 0); ctx.scale(-1, 1);
+      ctx.drawImage(video, (W - dw) / 2, (H - dh) / 2, dw, dh); ctx.restore();
+      ctx.fillStyle = "rgba(40, 25, 80, 0.3)"; ctx.fillRect(0, 0, W, H);
+    }
+    for (const s of sky) {
+      ctx.globalAlpha = 0.3 + 0.35 * Math.sin(t * 0.0015 + s.p);
+      ctx.fillStyle = "#fff4c9"; ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.s, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    const seen = t - lastBodySeen < 900;
+
+    // calibration guides
+    if (phase === "calReach" && cal) {
+      const y = cal.sy - cal.sw * 1.1;
+      ctx.save(); ctx.setLineDash([10, 12]); ctx.strokeStyle = "rgba(143,240,196,0.6)"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(cal.cx - cal.sw * 2, y); ctx.lineTo(cal.cx + cal.sw * 2, y); ctx.stroke(); ctx.restore();
+      label("手举过这条线", cal.cx, y - 30, 30, "#8ff0c4");
+    }
+    // the measured spot: a floor-ish mark under the shoulders
+    if (cal && phase === "play") {
+      ctx.save(); ctx.globalAlpha = tooClose ? 0.8 : 0.22; ctx.strokeStyle = tooClose ? "#ff7aa2" : "#fff"; ctx.lineWidth = 3; ctx.setLineDash([6, 10]);
+      ctx.strokeRect(cal.cx - cal.sw * 0.55, cal.sy - cal.sw * 0.05, cal.sw * 1.1, cal.sw * 0.1 + 2); ctx.restore();
+    }
+
+    if (seen && joints) {
+      ctx.strokeStyle = air ? "rgba(255, 216, 107, 0.7)" : "rgba(255, 240, 250, 0.35)"; ctx.lineWidth = 7; ctx.lineCap = "round";
+      const seg = (a, b, ok = true) => { if (!ok) return; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); };
+      seg(joints.ls, joints.rs);
+      seg(joints.ls, joints.le, joints.show[0]); seg(joints.le, joints.lw, joints.show[0] && joints.show[2]);
+      seg(joints.rs, joints.re, joints.show[1]); seg(joints.re, joints.rw, joints.show[1] && joints.show[3]);
+      if (body) { // gold head halo: the head catches gold stars
+        const r = body.sw * 0.4;
+        ctx.strokeStyle = air ? "rgba(255,216,107,0.95)" : "rgba(255,216,107,0.45)"; ctx.lineWidth = air ? 6 : 4;
+        ctx.beginPath(); ctx.arc(body.head.x, body.head.y, r, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+
+    const bn = mode === "rhythm" && phase === "play" ? Beat.now() : 0;
+    for (const s of stars) {
+      const [c1, c2] = COLORS[s.kind];
+      const appear = Math.min(1, s.t / 0.25);
+      let alpha = tooClose && !s.done ? 0.35 : 1, scale = 0.6 + 0.4 * appear;
+      if (s.done) { const k = Math.min(1, (s.fade || 0) / 0.35); alpha = 1 - k; scale = s.missed ? 1 - k * 0.5 : 1 + k * 0.8; }
+      const r = s.r * scale;
+      ctx.globalAlpha = alpha;
+      if (s.vx && !s.done) { // tail
+        const dir = Math.sign(s.vx) || 1;
+        const tg = ctx.createLinearGradient(s.x, s.y, s.x - dir * r * 4, s.y);
+        tg.addColorStop(0, c1 + "aa"); tg.addColorStop(1, c1 + "00");
+        ctx.fillStyle = tg; ctx.beginPath(); ctx.moveTo(s.x, s.y - r * 0.6); ctx.lineTo(s.x - dir * r * 4, s.y); ctx.lineTo(s.x, s.y + r * 0.6); ctx.fill();
+      }
+      const glow = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, r * 2.1);
+      glow.addColorStop(0, c1 + "99"); glow.addColorStop(1, c1 + "00");
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(s.x, s.y, r * 2.1, 0, Math.PI * 2); ctx.fill();
+      if (!s.done) {
+        if (mode === "rhythm") { // approach ring shrinks onto the star on its beat
+          const k = clamp((s.hitT - bn) / LEAD(), 0, 1);
+          ctx.strokeStyle = c1; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.arc(s.x, s.y, r * (1.15 + 2.4 * k), 0, Math.PI * 2); ctx.stroke();
+        } else {
+          const left = 1 - s.t / s.life;
+          ctx.strokeStyle = left < 0.3 ? "rgba(255,122,162,0.95)" : "rgba(255,255,255,0.6)"; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.arc(s.x, s.y, r * 1.35, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); ctx.stroke();
+        }
+      }
+      const fg = ctx.createRadialGradient(s.x - r * 0.3, s.y - r * 0.3, 1, s.x, s.y, r);
+      fg.addColorStop(0, c2); fg.addColorStop(1, c1);
+      ctx.fillStyle = fg;
+      if (s.kind === "heart") drawHeart(s.x, s.y, r * 1.7);
+      else starPath(s.x, s.y, r * (s.kind === "jump" ? 1 + 0.07 * Math.sin(t * 0.012 + s.spin) : 1), s.spin + t * 0.0008);
+      ctx.fill();
+      ctx.fillStyle = "#3b2a3f"; ctx.font = `800 ${Math.round(r * 0.62)}px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText({ jump: "跳", heart: "心", squat: "蹲", reach: "手" }[s.kind], s.x, s.y + r * 0.04);
+      ctx.globalAlpha = 1;
+    }
+
+    if (seen) for (const h of hands) {
+      if (!h) continue;
+      const rg = ctx.createRadialGradient(h.x, h.y, 0, h.x, h.y, 32);
+      rg.addColorStop(0, "rgba(240, 248, 255, 0.95)"); rg.addColorStop(0.4, "rgba(140, 196, 255, 0.5)"); rg.addColorStop(1, "rgba(140, 196, 255, 0)");
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(h.x, h.y, 32, 0, Math.PI * 2); ctx.fill();
+    }
+
+    sparks = sparks.filter((p) => (p.t += dt) < p.life);
+    for (const p of sparks) {
+      p.vy += 360 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.c;
+      if (p.heart) drawHeart(p.x, p.y, 14); else { ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2); ctx.fill(); }
+    }
+    words = words.filter((w) => (w.t += dt) < (w.size > 40 ? 1.3 : 0.9));
+    for (const w of words) { const L = w.size > 40 ? 1.3 : 0.9; ctx.globalAlpha = 1 - Math.max(0, w.t - (L - 0.4)) / 0.4; label(w.text, w.x, w.y - w.t * 50, w.size * (w.size > 40 ? Math.min(1, 0.6 + w.t * 3) : 1), w.c); }
+    ctx.globalAlpha = 1;
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    track(now); update(dt, now); draw(now, dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  document.addEventListener("visibilitychange", () => {
+    paused = document.hidden; last = performance.now();
+    if (phase === "play") { if (document.hidden) Beat.pause(); else Beat.resume(); }
+  });
+  $("normalBtn").addEventListener("click", () => begin("normal"));
+  $("rhythmBtn").addEventListener("click", () => begin("rhythm"));
+  $("againBtn").addEventListener("click", () => begin(mode));
+  $("menuBtn").addEventListener("click", () => { $("endScreen").hidden = true; $("hud").hidden = true; $("startScreen").hidden = false; $("startMsg").textContent = ""; });
+  $("recalBtn").addEventListener("click", () => { cal = null; begin(mode); });
+</script>
+</body>
+</html>

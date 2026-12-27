@@ -56,6 +56,9 @@
   .spin { width: 44px; height: 44px; margin: 4px auto 10px; border-radius: 50%; border: 5px solid rgba(255,255,255,.2); border-top-color: var(--gold); animation: sp .9s linear infinite; }
   @keyframes sp { to { transform: rotate(360deg); } }
   @media (max-height: 560px) { h1 { font-size: 38px; margin-bottom: 8px; } .mode { flex-direction: row; justify-content: center; gap: 10px; text-align: left; padding: 8px; } .mode canvas { width: 84px; } .mode small { display: none; } .paces { gap: 8px; } .pace { min-height: 72px; } .pace canvas { width: 72px; height: 60px; } }
+  .home { flex: none; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 16px 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: inherit; font-size: 16px; line-height: 1; text-decoration: none; }
+  .home svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .panel .home { margin: 12px auto 0; }
 </style>
 </head>
 <body>
@@ -69,6 +72,7 @@
 <div class="lost" id="lost" hidden></div>
 
 <div class="screen" id="startScreen">
+  <a class="home" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg>回大厅</a>
   <div class="col">
     <h1>跳跳接星星</h1>
     <div class="modes">
@@ -97,7 +101,7 @@
 <div class="screen dim" id="loadScreen" hidden><div class="panel" style="margin:auto"><div class="spin"></div><p id="loadText"></p></div></div>
 <div class="screen dim" id="pauseScreen" hidden><div class="panel" style="margin:auto"><h2>歇一下</h2><button class="btn" id="goOn">继续</button><button class="link" id="quitBtn">今天先不玩了</button></div></div>
 <div class="screen" id="endScreen" hidden>
-  <div class="panel"><h2 id="endTitle"></h2><p id="endText"></p><button class="hold" id="againBtn"><span>大人长按，再玩一次</span></button></div>
+  <div class="panel"><h2 id="endTitle"></h2><p id="endText"></p><button class="hold" id="againBtn"><span>大人长按，再玩一次</span></button><a class="home" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg>回大厅</a></div>
 </div>
 
 <script src="../lib/old.js"></script>

@@ -11,10 +11,12 @@
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px 20px; background: #fff3dc; color: #3b2a3f; font-family: "KuaiLe", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; }
   h1 { margin: 0 0 24px; font-weight: 400; font-size: clamp(38px, 9vw, 60px); line-height: 1.1; text-align: center; }
-  nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; width: 100%; max-width: 720px; }
+  nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; width: 100%; max-width: 1080px; }
   a { display: flex; flex-direction: column; align-items: center; padding: 26px 18px 24px; border-radius: 30px; text-decoration: none; text-align: center; font-size: 31px; line-height: 1.25; }
-  a svg { width: 128px; height: 128px; margin-bottom: 12px; } a small { font-size: 19px; margin-top: 4px; }
+  a svg { width: 128px; height: 128px; margin-bottom: 12px; } a small { display: block; font-size: 19px; margin-top: 4px; }
   a:active { transform: scale(.97); } a:focus-visible { outline: 5px solid #3b2a3f; outline-offset: 3px; }
+  @media (max-width: 599px) { nav { gap: 14px; } a { flex-direction: row; gap: 16px; padding: 14px 18px; text-align: left; font-size: 28px; } a svg { flex: none; width: 88px; height: 88px; margin: 0; } }
+  .b { background: #1f7a6c; color: #fff; }
   .s { background: #2f2560; color: #ffe9a8; } .f { background: #ef5a4c; color: #fff; }
   p { margin: 24px 0 0; font-size: 16px; line-height: 1.5; text-align: center; font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; }
 </style>
@@ -22,8 +24,9 @@
 <body>
 <h1>今天玩哪个？</h1>
 <nav>
-  <a class="s" href="stars/"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 12 61 37 88 40 68 58 74 85 50 71 26 85 32 58 12 40 39 37Z" fill="#ffdc78" stroke="#e0a020" stroke-width="6" stroke-linejoin="round"/><circle cx="41" cy="49" r="4" fill="#3b2a3f"/><circle cx="59" cy="49" r="4" fill="#3b2a3f"/><path d="M43 58q7 7 14 0" fill="none" stroke="#3b2a3f" stroke-width="3.5" stroke-linecap="round"/></svg>跳跳接星星<small>伸手抓，跳起来接</small></a>
-  <a class="f" href="fruit-salad/"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M10 38a40 40 0 0 0 80 0Z" fill="#3f9b56"/><path d="M16 38a34 34 0 0 0 68 0Z" fill="#fff6e0"/><path d="M20 38a30 30 0 0 0 60 0Z" fill="#ff7d76"/><g fill="#3b2a3f"><ellipse cx="36" cy="47" rx="2.4" ry="4"/><ellipse cx="50" cy="55" rx="2.4" ry="4"/><ellipse cx="64" cy="47" rx="2.4" ry="4"/></g></svg>水果沙拉店<small>挥挥手，切水果</small></a>
+  <a class="s" href="stars/"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 12 61 37 88 40 68 58 74 85 50 71 26 85 32 58 12 40 39 37Z" fill="#ffdc78" stroke="#e0a020" stroke-width="6" stroke-linejoin="round"/><circle cx="41" cy="49" r="4" fill="#3b2a3f"/><circle cx="59" cy="49" r="4" fill="#3b2a3f"/><path d="M43 58q7 7 14 0" fill="none" stroke="#3b2a3f" stroke-width="3.5" stroke-linecap="round"/></svg><span>跳跳接星星<small>伸手抓，跳起来接</small></span></a>
+  <a class="f" href="fruit-salad/"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M10 38a40 40 0 0 0 80 0Z" fill="#3f9b56"/><path d="M16 38a34 34 0 0 0 68 0Z" fill="#fff6e0"/><path d="M20 38a30 30 0 0 0 60 0Z" fill="#ff7d76"/><g fill="#3b2a3f"><ellipse cx="36" cy="47" rx="2.4" ry="4"/><ellipse cx="50" cy="55" rx="2.4" ry="4"/><ellipse cx="64" cy="47" rx="2.4" ry="4"/></g></svg><span>水果沙拉店<small>挥挥手，切水果</small></span></a>
+  <a class="b" href="star-beat/"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="#8ff0c4" stroke-width="5"/><circle cx="50" cy="50" r="33" fill="none" stroke="#8ff0c4" stroke-width="3" opacity=".55"/><path d="M50 24 57.6 41.2 76 43 62 55.4 66 74 50 64.4 34 74 38 55.4 24 43 42.4 41.2Z" fill="#ffdc78" stroke="#e0a020" stroke-width="4" stroke-linejoin="round"/></svg><span>踩拍接星星<small>跟着音乐，踩着拍子接</small></span></a>
 </nav>
 <p>用手机或平板的浏览器打开，摄像头点「允许」。画面只在设备里识别，不会上传。</p>
 </body>
